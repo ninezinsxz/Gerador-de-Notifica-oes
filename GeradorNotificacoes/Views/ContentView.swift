@@ -21,6 +21,15 @@ struct ContentView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    AppIconPickerView(
+                        activeIcon: model.activeIcon,
+                        isChangingIcon: model.isChangingIcon,
+                        feedback: model.iconFeedback,
+                        onSelect: { option in
+                            Task { await model.selectIcon(option) }
+                        }
+                    )
+
                     PermissionBannerView(
                         status: model.scheduler.authorizationStatus,
                         onRequest: {
@@ -29,8 +38,11 @@ struct ContentView: View {
                         onOpenSettings: model.openSystemSettings
                     )
 
-                    imageSection
                     displayModeSection
+                    attachmentToggleSection
+                    if model.showsGalleryPicker {
+                        imageSection
+                    }
                     contentSection
                     timingSection
                     quantitySection
@@ -103,13 +115,27 @@ struct ContentView: View {
                         }
                         .font(.subheadline)
                     } else {
-                        Text("Escolha qualquer foto do iPhone. Ela entra na notificação real, não só na pré-visualização.")
+                        Text("A foto da galeria só é usada no avatar de comunicação ou na imagem anexa à direita.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                 }
                 Spacer(minLength: 0)
             }
+
+            Text("Em sideload gratuito, o iPhone usa só o ícone do app à esquerda. Troque esse ícone no seletor acima ou substitua os PNGs em IconesPersonalizados e gere um IPA novo. Sideloadly e ESign também podem trocar o ícone na hora de instalar.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var attachmentToggleSection: some View {
+        SectionCard(title: "Imagem à direita", systemImage: "photo") {
+            Toggle("Mostrar imagem anexa à direita", isOn: $model.showRightAttachment)
+                .font(.subheadline.weight(.semibold))
+            Text("Desligado por padrão. Quando ligado, a foto da galeria aparece como miniatura no lado direito do banner.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -259,16 +285,20 @@ struct ContentView: View {
                     title: preview.firstTitle,
                     subtitle: model.subtitle,
                     message: preview.firstBody,
-                    image: model.selectedImage,
-                    displayMode: model.displayMode
+                    galleryImage: model.selectedImage,
+                    appIconAssetName: model.activeIcon.previewAssetName,
+                    displayMode: model.displayMode,
+                    showRightAttachment: model.showRightAttachment
                 )
                 NotificationPreviewCard(
                     heading: "2º aviso",
                     title: preview.secondTitle,
                     subtitle: model.subtitle,
                     message: preview.secondBody,
-                    image: model.selectedImage,
-                    displayMode: model.displayMode
+                    galleryImage: model.selectedImage,
+                    appIconAssetName: model.activeIcon.previewAssetName,
+                    displayMode: model.displayMode,
+                    showRightAttachment: model.showRightAttachment
                 )
             } else {
                 NotificationPreviewCard(
@@ -276,8 +306,10 @@ struct ContentView: View {
                     title: model.senderTitle,
                     subtitle: model.subtitle,
                     message: model.message,
-                    image: model.selectedImage,
-                    displayMode: model.displayMode
+                    galleryImage: model.selectedImage,
+                    appIconAssetName: model.activeIcon.previewAssetName,
+                    displayMode: model.displayMode,
+                    showRightAttachment: model.showRightAttachment
                 )
             }
         }

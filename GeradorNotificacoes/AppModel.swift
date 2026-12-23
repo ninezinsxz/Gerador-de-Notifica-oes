@@ -26,7 +26,11 @@ final class AppModel: ObservableObject {
     @Published var senderTitle = "Minha Loja"
     @Published var subtitle = "Pagamento"
     @Published var message = "Venda aprovada! O pagamento foi confirmado."
-    @Published var displayMode: DisplayMode = .communicationAvatar
+    @Published var displayMode: DisplayMode = .standard
+    @Published var showRightAttachment = false
+    @Published var activeIcon: AppIconOption = .matching(alternateName: nil)
+    @Published var iconFeedback: String?
+    @Published var isChangingIcon = false
     @Published var initialDelay: InitialDelay = .agora
     @Published var quantityText = "5"
     @Published var intervalOption: IntervalOption = .twoSeconds
@@ -77,13 +81,45 @@ final class AppModel: ObservableObject {
         return max(1, TimeInterval(Int(customPreviewGapText.filter(\.isNumber)) ?? 1))
     }
 
+    var showsGalleryPicker: Bool {
+        displayMode == .communicationAvatar || showRightAttachment
+    }
+
     func start() {
         scheduler.start()
+        refreshActiveIcon()
     }
 
     func handleBecameActive() async {
+        refreshActiveIcon()
         await scheduler.refreshStatus()
         await scheduler.flushQueue()
+    }
+
+    func refreshActiveIcon() {
+        activeIcon = .matching(alternateName: AppIconSwitcher.currentAlternateName)
+    }
+
+    func selectIcon(_ option: AppIconOption) async {
+        guard option != activeIcon else { return }
+        guard AppIconSwitcher.supportsAlternateIcons else {
+            iconFeedback = "Este iPhone não liberou a troca de ícone. Reinstale o IPA e tente de novo."
+            alertMessage = iconFeedback
+            return
+        }
+
+        isChangingIcon = true
+        defer { isChangingIcon = false }
+
+        do {
+            try await AppIconSwitcher.apply(option)
+            refreshActiveIcon()
+            iconFeedback = "Ícone atualizado. As próximas notificações usarão \(option.title.lowercased()) à esquerda."
+        } catch {
+            refreshActiveIcon()
+            iconFeedback = "Não foi possível trocar o ícone: \(error.localizedDescription)"
+            alertMessage = iconFeedback
+        }
     }
 
     func applyPreviewPreset(_ preset: PreviewPreset) {
@@ -187,6 +223,10 @@ final class AppModel: ObservableObject {
                 return
             }
         }
+        if showsGalleryPicker && selectedImage == nil {
+            alertMessage = "Escolha uma foto da galeria para o avatar ou para a imagem à direita."
+            return
+        }
 
         await scheduler.refreshStatus()
         if scheduler.authorizationStatus == .notDetermined {
@@ -223,7 +263,8 @@ final class AppModel: ObservableObject {
                         subtitle: subtitle,
                         body: previewMessage,
                         image: selectedImage,
-                        displayMode: displayMode
+                        displayMode: displayMode,
+                        attachImageOnRight: showRightAttachment
                     )
                 )
                 payloads.append(
@@ -234,7 +275,8 @@ final class AppModel: ObservableObject {
                         subtitle: subtitle,
                         body: message,
                         image: selectedImage,
-                        displayMode: displayMode
+                        displayMode: displayMode,
+                        attachImageOnRight: showRightAttachment
                     )
                 )
             } else {
@@ -247,7 +289,8 @@ final class AppModel: ObservableObject {
                         subtitle: subtitle,
                         body: message,
                         image: selectedImage,
-                        displayMode: displayMode
+                        displayMode: displayMode,
+                        attachImageOnRight: showRightAttachment
                     )
                 )
             }

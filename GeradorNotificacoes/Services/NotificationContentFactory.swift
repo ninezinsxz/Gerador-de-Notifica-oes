@@ -21,7 +21,8 @@ enum NotificationContentFactory {
         subtitle: String,
         body: String,
         image: UIImage?,
-        displayMode: DisplayMode
+        displayMode: DisplayMode,
+        attachImageOnRight: Bool
     ) async throws -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = title
@@ -42,14 +43,11 @@ enum NotificationContentFactory {
                 senderName: title,
                 image: image
             )
-        case .standardAttachment:
+        case .standard:
             prepared = content
         }
 
-        // Always attach the chosen photo. Communication avatars depend on an
-        // entitlement that many sideload signatures strip, and without the
-        // attachment the banner keeps showing only the default app icon.
-        if let image {
+        if attachImageOnRight, let image {
             guard let attachment = makeAttachment(from: image) else {
                 throw NotificationContentError.imageAttachmentFailed
             }
@@ -82,7 +80,6 @@ enum NotificationContentFactory {
             customIdentifier: "sender-\(displayName)"
         )
 
-        // Incoming 1:1 messages must not list the current user as a recipient.
         let intent = INSendMessageIntent(
             recipients: nil,
             outgoingMessageType: .outgoingMessageText,

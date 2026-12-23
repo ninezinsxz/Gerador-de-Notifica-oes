@@ -13,6 +13,9 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
+      - name: Apply custom icons
+        run: python3 Scripts/aplicar-icones.py
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
@@ -31,6 +34,26 @@ jobs:
           CODE_SIGNING_REQUIRED=NO
           CODE_SIGN_IDENTITY=""
           build
+
+      - name: Verify alternate icons in the app bundle
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/GeradorNotificacoes.app"
+          PLIST="$APP_PATH/Info.plist"
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+          plist = plistlib.loads(Path("build/Build/Products/Release-iphoneos/GeradorNotificacoes.app/Info.plist").read_bytes())
+          icons = plist.get("CFBundleIcons", {})
+          alternates = icons.get("CFBundleAlternateIcons", {})
+          missing = [name for name in ["Icone1", "Icone2", "Icone3", "Icone4", "Icone5", "Icone6"] if name not in alternates]
+          if missing:
+              raise SystemExit(f"Ícones alternativos ausentes no Info.plist: {missing}")
+          print("Ícones alternativos presentes:", ", ".join(sorted(alternates)))
+          PY
+          if [ ! -f "$APP_PATH/Assets.car" ]; then
+            echo "Assets.car não foi gerado"
+            exit 1
+          fi
 
       - name: Package IPA
         run: |

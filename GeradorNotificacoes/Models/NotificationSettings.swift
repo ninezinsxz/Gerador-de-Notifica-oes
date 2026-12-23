@@ -2,26 +2,26 @@ import Foundation
 import UIKit
 
 enum DisplayMode: String, CaseIterable, Identifiable {
+    case standard
     case communicationAvatar
-    case standardAttachment
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .standard:
+            return "Ícone do app"
         case .communicationAvatar:
             return "Avatar personalizado"
-        case .standardAttachment:
-            return "Imagem anexa padrão"
         }
     }
 
     var detail: String {
         switch self {
+        case .standard:
+            return "A notificação usa o ícone escolhido acima, à esquerda do banner."
         case .communicationAvatar:
-            return "Tenta colocar a foto à esquerda do banner. A mesma foto também vai anexa, para aparecer mesmo se o iPhone não aplicar o avatar."
-        case .standardAttachment:
-            return "A foto aparece como miniatura no banner e, ao expandir, como imagem da notificação."
+            return "Tenta usar a foto da galeria como avatar à esquerda. Em sideload gratuito o iPhone costuma manter o ícone do app."
         }
     }
 }
@@ -159,6 +159,7 @@ struct ScheduledPayload: Identifiable {
     let body: String
     let image: UIImage?
     let displayMode: DisplayMode
+    let attachImageOnRight: Bool
 }
 
 struct BatchPlan {

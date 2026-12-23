@@ -96,7 +96,8 @@ final class NotificationScheduler: ObservableObject {
             subtitle: payload.subtitle,
             body: payload.body,
             image: payload.image,
-            displayMode: payload.displayMode
+            displayMode: payload.displayMode,
+            attachImageOnRight: payload.attachImageOnRight
         )
 
         let delay = max(1, payload.fireDate.timeIntervalSinceNow)

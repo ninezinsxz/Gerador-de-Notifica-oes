@@ -6,8 +6,10 @@ struct NotificationPreviewCard: View {
     let title: String
     let subtitle: String
     let message: String
-    let image: UIImage?
+    let galleryImage: UIImage?
+    let appIconAssetName: String
     let displayMode: DisplayMode
+    let showRightAttachment: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -16,15 +18,7 @@ struct NotificationPreviewCard: View {
                 .foregroundStyle(.secondary)
 
             HStack(alignment: .top, spacing: 12) {
-                if displayMode == .communicationAvatar {
-                    avatar
-                } else {
-                    Image(systemName: "app.fill")
-                        .font(.title2)
-                        .foregroundStyle(.white)
-                        .frame(width: 38, height: 38)
-                        .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                }
+                leftIcon
 
                 VStack(alignment: .leading, spacing: 3) {
                     HStack {
@@ -50,8 +44,8 @@ struct NotificationPreviewCard: View {
                         .lineLimit(3)
                 }
 
-                if displayMode == .standardAttachment, let image {
-                    Image(uiImage: image)
+                if showRightAttachment, let galleryImage {
+                    Image(uiImage: galleryImage)
                         .resizable()
                         .scaledToFill()
                         .frame(width: 42, height: 42)
@@ -64,17 +58,19 @@ struct NotificationPreviewCard: View {
     }
 
     @ViewBuilder
-    private var avatar: some View {
-        if let image {
-            Image(uiImage: image)
+    private var leftIcon: some View {
+        if displayMode == .communicationAvatar, let galleryImage {
+            Image(uiImage: galleryImage)
                 .resizable()
                 .scaledToFill()
                 .frame(width: 38, height: 38)
                 .clipShape(Circle())
         } else {
-            Image(systemName: "person.crop.circle.fill")
-                .font(.system(size: 38))
-                .foregroundStyle(.secondary)
+            Image(appIconAssetName)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 38, height: 38)
+                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         }
     }
 }
