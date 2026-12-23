@@ -14,7 +14,7 @@ Esta pasta controla o ícone do app e o ícone que aparece **à esquerda** de ca
 | `icone-5.png` | Ícone alternativo 5 |
 | `icone-6.png` | Ícone alternativo 6 |
 
-Use imagens quadradas, de preferência PNG. Pode ser foto, desenho ou qualquer arte sua. Não use logotipos de outras empresas se você não tiver direito de usá-los.
+Pode enviar PNG, JPG ou WebP. O build recorta o centro, gera um PNG `1024x1024` sem transparência e não depende de instalar pacotes extras. Não use logotipos de outras empresas se você não tiver direito de usá-los.
 
 ## Como trocar pelo GitHub, inclusive no iPhone
 

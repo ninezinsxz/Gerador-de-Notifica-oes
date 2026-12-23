@@ -13,3 +13,4 @@ Payload/
 timeline.xctimeline
 playground.xcworkspace
 .swiftpm/
+.icon-venv/
