@@ -103,7 +103,7 @@ struct ContentView: View {
                         }
                         .font(.subheadline)
                     } else {
-                        Text("Escolha qualquer foto do iPhone para o avatar ou a miniatura.")
+                        Text("Escolha qualquer foto do iPhone. Ela entra na notificação real, não só na pré-visualização.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

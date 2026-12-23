@@ -91,7 +91,7 @@ final class NotificationScheduler: ObservableObject {
     }
 
     private func schedule(_ payload: ScheduledPayload) async throws {
-        let content = await NotificationContentFactory.makeContent(
+        let content = try await NotificationContentFactory.makeContent(
             title: payload.title,
             subtitle: payload.subtitle,
             body: payload.body,

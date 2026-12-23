@@ -19,9 +19,9 @@ enum DisplayMode: String, CaseIterable, Identifiable {
     var detail: String {
         switch self {
         case .communicationAvatar:
-            return "A foto escolhida aparece à esquerda do banner, como o avatar de uma conversa."
+            return "Tenta colocar a foto à esquerda do banner. A mesma foto também vai anexa, para aparecer mesmo se o iPhone não aplicar o avatar."
         case .standardAttachment:
-            return "A foto aparece como miniatura e, ao expandir, como imagem da notificação."
+            return "A foto aparece como miniatura no banner e, ao expandir, como imagem da notificação."
         }
     }
 }

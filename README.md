@@ -9,7 +9,7 @@ O projeto inclui um `project.yml` do XcodeGen e um fluxo do GitHub Actions que g
 - Pede permissão de notificações e mostra o status ao vivo, com atalho para os Ajustes se o acesso estiver negado.
 - Permite escolher qualquer foto da galeria, com pré-visualização, troca e remoção.
 - Oferece dois modos de exibição:
-  - **Avatar personalizado**: usa `INSendMessageIntent` para colocar a foto à esquerda do banner, como em uma conversa.
+  - **Avatar personalizado**: usa `INSendMessageIntent` para tentar colocar a foto à esquerda do banner, como em uma conversa. A mesma foto também é anexada, para aparecer mesmo quando a reassinatura do sideload remove o entitlement de comunicação.
   - **Imagem anexa padrão**: anexa a foto com `UNNotificationAttachment` para miniatura e imagem expandida.
 - Personaliza remetente/título, subtítulo, mensagem e atraso inicial (`Agora (2s)`, `5s`, `10s`, `30s`, `1 min`).
 - Aceita quantidade livre, com atalhos `1`, `5`, `10`, `20` e `50`, além de intervalo de `1s`, `2s`, `5s`, `10s` ou segundos personalizados.
@@ -60,5 +60,6 @@ Se a quantidade passar do espaço livre nas 64 vagas, o restante fica na fila. M
 ## Observações
 
 - O IPA gerado pelo GitHub Actions sai sem assinatura. A ferramenta de sideload faz a assinatura no aparelho ou com o seu Apple ID.
-- Notificações de comunicação com avatar dependem do suporte do iOS e da reassinatura do IPA. Se o avatar não aparecer, use o modo **Imagem anexa padrão**.
+- O avatar à esquerda do banner depende do entitlement de notificações de comunicação. AltStore, SideStore e Sideloadly com Apple ID gratuito costumam remover esse entitlement. Nesses casos a foto escolhida continua aparecendo como miniatura anexa. TrollStore e ESign conseguem preservar o avatar com mais frequência.
+- Depois de instalar um IPA novo, envie as notificações de novo. Avisos já entregues não mudam a foto.
 - Fotos muito grandes são redimensionadas antes do envio para caber no formato aceito pelas notificações locais.

@@ -1,7 +1,19 @@
 import Foundation
 import Intents
 import UIKit
+import UniformTypeIdentifiers
 import UserNotifications
+
+enum NotificationContentError: LocalizedError {
+    case imageAttachmentFailed
+
+    var errorDescription: String? {
+        switch self {
+        case .imageAttachmentFailed:
+            return "Não foi possível anexar a foto escolhida na notificação."
+        }
+    }
+}
 
 enum NotificationContentFactory {
     static func makeContent(
@@ -10,7 +22,7 @@ enum NotificationContentFactory {
         body: String,
         image: UIImage?,
         displayMode: DisplayMode
-    ) async -> UNMutableNotificationContent {
+    ) async throws -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
@@ -22,19 +34,29 @@ enum NotificationContentFactory {
             content.subtitle = trimmedSubtitle
         }
 
+        let prepared: UNMutableNotificationContent
         switch displayMode {
         case .communicationAvatar:
-            return await applyCommunicationAvatar(
+            prepared = await applyCommunicationAvatar(
                 to: content,
                 senderName: title,
                 image: image
             )
         case .standardAttachment:
-            if let image, let attachment = makeAttachment(from: image) {
-                content.attachments = [attachment]
-            }
-            return content
+            prepared = content
         }
+
+        // Always attach the chosen photo. Communication avatars depend on an
+        // entitlement that many sideload signatures strip, and without the
+        // attachment the banner keeps showing only the default app icon.
+        if let image {
+            guard let attachment = makeAttachment(from: image) else {
+                throw NotificationContentError.imageAttachmentFailed
+            }
+            prepared.attachments = [attachment]
+        }
+
+        return prepared
     }
 
     private static func applyCommunicationAvatar(
@@ -51,41 +73,30 @@ enum NotificationContentFactory {
             avatar = INImage(imageData: pngData)
         }
 
-        var nameComponents = PersonNameComponents()
-        nameComponents.nickname = displayName
-
         let sender = INPerson(
             personHandle: INPersonHandle(value: displayName, type: .unknown),
-            nameComponents: nameComponents,
+            nameComponents: nil,
             displayName: displayName,
             image: avatar,
             contactIdentifier: nil,
-            customIdentifier: "sender-\(displayName)",
-            isMe: false,
-            suggestionType: .none
+            customIdentifier: "sender-\(displayName)"
         )
 
-        let recipient = INPerson(
-            personHandle: INPersonHandle(value: "destinatario", type: .unknown),
-            nameComponents: nil,
-            displayName: "Você",
-            image: nil,
-            contactIdentifier: nil,
-            customIdentifier: "local-recipient",
-            isMe: true,
-            suggestionType: .none
-        )
-
+        // Incoming 1:1 messages must not list the current user as a recipient.
         let intent = INSendMessageIntent(
-            recipients: [recipient],
+            recipients: nil,
             outgoingMessageType: .outgoingMessageText,
             content: content.body,
             speakableGroupName: nil,
-            conversationIdentifier: "gerador-notificacoes",
+            conversationIdentifier: "gerador-\(displayName)",
             serviceName: nil,
             sender: sender,
             attachments: nil
         )
+
+        if let avatar {
+            intent.setImage(avatar, forParameterNamed: \.sender)
+        }
 
         let interaction = INInteraction(intent: intent, response: nil)
         interaction.direction = .incoming
@@ -95,9 +106,6 @@ enum NotificationContentFactory {
             let updated = try content.updating(from: intent)
             return (updated.mutableCopy() as? UNMutableNotificationContent) ?? content
         } catch {
-            if let image, let attachment = makeAttachment(from: image) {
-                content.attachments = [attachment]
-            }
             return content
         }
     }
@@ -117,7 +125,7 @@ enum NotificationContentFactory {
     private static func makeAttachment(from image: UIImage) -> UNNotificationAttachment? {
         guard let data = ImageProcessing.attachmentJPEGData(from: image) else { return nil }
 
-        let folder = FileManager.default.temporaryDirectory
+        let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("GeradorNotificacoes", isDirectory: true)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -127,6 +135,7 @@ enum NotificationContentFactory {
                 identifier: UUID().uuidString,
                 url: fileURL,
                 options: [
+                    UNNotificationAttachmentOptionsTypeHintKey: UTType.jpeg.identifier,
                     UNNotificationAttachmentOptionsThumbnailHiddenKey: false
                 ]
             )

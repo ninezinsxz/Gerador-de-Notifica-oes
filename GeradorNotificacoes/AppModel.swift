@@ -1,8 +1,23 @@
 import Combine
+import CoreTransferable
 import PhotosUI
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 import UserNotifications
+
+private struct GalleryImage: Transferable {
+    let image: UIImage
+
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(importedContentType: .image) { data in
+            guard let image = UIImage(data: data) else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            return GalleryImage(image: image)
+        }
+    }
+}
 
 @MainActor
 final class AppModel: ObservableObject {
@@ -82,6 +97,10 @@ final class AppModel: ObservableObject {
     func loadSelectedPhoto() async {
         guard let selectedPhotoItem else { return }
         do {
+            if let picked = try? await selectedPhotoItem.loadTransferable(type: GalleryImage.self) {
+                selectedImage = picked.image
+                return
+            }
             if let data = try await selectedPhotoItem.loadTransferable(type: Data.self),
                let image = UIImage(data: data) {
                 selectedImage = image
