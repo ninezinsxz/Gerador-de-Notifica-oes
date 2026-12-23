@@ -1,0 +1,54 @@
+name: GeradorNotificacoes
+options:
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: pt-BR
+  createIntermediateGroups: true
+  xcodeVersion: "15.0"
+settings:
+  base:
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    SDKROOT: iphoneos
+    ARCHS: arm64
+    ONLY_ACTIVE_ARCH: NO
+targets:
+  GeradorNotificacoes:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: GeradorNotificacoes
+        excludes:
+          - Info.plist
+          - "*.entitlements"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.gerador.notificacoes
+        PRODUCT_NAME: GeradorNotificacoes
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: GeradorNotificacoes/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: GeradorNotificacoes/GeradorNotificacoes.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        DEVELOPMENT_TEAM: ""
+        ENABLE_BITCODE: NO
+        IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+        ARCHS: arm64
+        VALID_ARCHS: arm64
+        SDKROOT: iphoneos
+    dependencies:
+      - sdk: Intents.framework
+      - sdk: UserNotifications.framework
+      - sdk: PhotosUI.framework
+      - sdk: UIKit.framework
+      - sdk: SwiftUI.framework
