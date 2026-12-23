@@ -50,10 +50,11 @@ jobs:
               raise SystemExit(f"Ícones alternativos ausentes no Info.plist: {missing}")
           print("Ícones alternativos presentes:", ", ".join(sorted(alternates)))
           PY
-          if [ ! -f "$APP_PATH/Assets.car" ]; then
+          if [ ! -s "$APP_PATH/Assets.car" ]; then
             echo "Assets.car não foi gerado"
             exit 1
           fi
+          ls -lh "$APP_PATH/Assets.car"
 
       - name: Package IPA
         run: |
