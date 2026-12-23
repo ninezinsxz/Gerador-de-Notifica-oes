@@ -10,7 +10,7 @@ jobs:
     # One macOS job per pull request commit. A second queued job was being
     # cancelled after 15 minutes without a runner.
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 45
     steps:
       - name: Checkout repo
