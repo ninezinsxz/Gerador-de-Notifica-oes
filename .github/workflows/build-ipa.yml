@@ -1,0 +1,81 @@
+name: Build IPA
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    # One macOS job per pull request commit. A second queued job was being
+    # cancelled after 15 minutes without a runner.
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Apply custom icons
+        run: python3 Scripts/aplicar-icones.py
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned Release for iphoneos
+        run: >
+          xcodebuild
+          -project GeradorNotificacoes.xcodeproj
+          -scheme GeradorNotificacoes
+          -configuration Release
+          -sdk iphoneos
+          -derivedDataPath build
+          CODE_SIGNING_ALLOWED=NO
+          CODE_SIGNING_REQUIRED=NO
+          CODE_SIGN_IDENTITY=""
+          build
+
+      - name: Verify alternate icons in the app bundle
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/GeradorNotificacoes.app"
+          PLIST="$APP_PATH/Info.plist"
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+          plist = plistlib.loads(Path("build/Build/Products/Release-iphoneos/GeradorNotificacoes.app/Info.plist").read_bytes())
+          icons = plist.get("CFBundleIcons", {})
+          alternates = icons.get("CFBundleAlternateIcons", {})
+          missing = [name for name in ["Icone1", "Icone2", "Icone3", "Icone4", "Icone5", "Icone6"] if name not in alternates]
+          if missing:
+              raise SystemExit(f"Ícones alternativos ausentes no Info.plist: {missing}")
+          print("Ícones alternativos presentes:", ", ".join(sorted(alternates)))
+          PY
+          if [ ! -s "$APP_PATH/Assets.car" ]; then
+            echo "Assets.car não foi gerado"
+            exit 1
+          fi
+          ls -lh "$APP_PATH/Assets.car"
+
+      - name: Package IPA
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/GeradorNotificacoes.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "App bundle not found at $APP_PATH"
+            find build/Build/Products -maxdepth 3 -type d -name "*.app" || true
+            exit 1
+          fi
+          rm -rf Payload GeradorNotificacoes.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/GeradorNotificacoes.app
+          zip -r GeradorNotificacoes.ipa Payload
+          ls -lh GeradorNotificacoes.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GeradorNotificacoes-ipa
+          path: GeradorNotificacoes.ipa
+          if-no-files-found: error
